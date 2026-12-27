@@ -1,0 +1,13 @@
+target/
+.idea/
+*.iml
+.env*
+!.env.example
+*.log
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+.scanner/
+.DS_Store
