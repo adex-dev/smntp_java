@@ -9,3 +9,7 @@ Batasi akses database dan terminal hanya kepada operator terotorisasi. Role exta
 TLS SMTP wajib, termasuk pemeriksaan sertifikat, hostname dan penolakan alamat privat. Input alamat hanya satu mailbox ASCII. Subject tetap, nilai HTML di-escape dan origin tautan berasal dari konfigurasi operator. Set LOG_LEVEL=INFO. Hindari trace HTTP, rekaman body, header signature, debug mail, dump heap, log parameter JDBC dan logging data autentikasi di proxy.
 
 Kegagalan SMTP dan error internal menghasilkan pesan generik. SMTP bisa menerima pesan sebelum koneksi terputus. Periksa status lewat event_id. Pengiriman gagal atau tidak pasti memerlukan tindakan autentikasi baru.
+
+## Administrasi profil
+
+Batasi POST /api/v1/smtp-profiles ke jaringan privat. Gunakan token Bearer acak 32 byte berformat hex yang khusus untuk administrasi serta daftar pasangan host dan port SMTP yang diizinkan. Kosongkan SMTP_PROFILE_ADMIN_TOKEN untuk menutup API setelah provisioning bila diperlukan. Pertahankan router publik khusus webhook. Akses backend frontend memerlukan pemeriksaan hak admin sebelum meneruskan data profil.

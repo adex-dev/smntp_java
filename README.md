@@ -25,7 +25,7 @@ curl -fsS http://127.0.0.1:8080/actuator/health
 
 ## Struktur
 
-- `src/main/java/com/akmadnudin/gateway` berisi DeliveryApplication, MailApi, Webhook, Letters, Profiles, Relay, CipherBox, Guard dan PublicSockets.
+- `src/main/java/com/akmadnudin/gateway` berisi DeliveryApplication, MailApi, ProfileApi, Webhook, Letters, Profiles, Relay, CipherBox, Guard dan PublicSockets.
 - `src/main/resources` berisi application.properties dan db/migration.
 - `src/test/java` berisi DeliveryApplicationTest untuk kriptografi, templat, HTTP, PostgreSQL dan SMTP TLS.
 - `ops` berisi health.sh, smoke.sh dan scan.sh untuk Trivy.
@@ -34,6 +34,6 @@ curl -fsS http://127.0.0.1:8080/actuator/health
 ## Operasi
 
 1. Periksa [akses database dan Dokploy](docs/DOKPLOY_DEPLOYMENT.md) serta [keamanan](docs/SECURITY.md).
-2. Buat [profil SMTP](docs/SMTP_PROVIDER_CONFIGURATION.md) dengan CLI.
+2. Buat [profil SMTP](docs/SMTP_PROVIDER_CONFIGURATION.md) melalui [Postman atau backend frontend](docs/API.md#post-apiv1smtp-profiles) atau CLI.
 3. Siapkan [Cloudflare](docs/CLOUDFLARE_CONFIGURATION.md) dan [Send Email Hook](docs/SUPABASE_INTEGRATION.md) sesudah persetujuan.
 4. Lihat [arsitektur](docs/ARCHITECTURE.md), [kontrak HTTP](docs/API.md) dan [diagnosis](docs/TROUBLESHOOTING.md).

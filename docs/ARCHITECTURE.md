@@ -22,7 +22,7 @@ Database smtp_service menggunakan schema delivery. Flyway mengelola flyway_schem
 | sender_name | VARCHAR(150) |
 | created_at, updated_at | TIMESTAMPTZ |
 
-Indeks unik parsial membatasi satu default aktif. Status default mewajibkan is_active. CLI mengganti default dalam satu transaksi. Gunakan CLI untuk memperbarui kolom yang terikat ke enkripsi.
+Indeks unik parsial membatasi satu default aktif. Status default mewajibkan is_active. CLI dan API profil memakai transaksi yang sama untuk mengganti default. Gunakan CLI untuk memperbarui kolom yang terikat ke enkripsi.
 
 ## Inventaris refactoring
 

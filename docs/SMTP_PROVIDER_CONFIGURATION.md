@@ -1,4 +1,8 @@
-# Profil SMTP melalui terminal
+# Profil SMTP
+
+Untuk menambahkan profil dengan form admin atau Postman, gunakan [POST /api/v1/smtp-profiles](API.md#post-apiv1smtp-profiles) dan [koleksi Postman](smtp-profile.postman_collection.json).
+
+## Terminal
 
 Gunakan terminal interaktif tepercaya dengan Java 21, DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD dan SMTP_ENCRYPTION_KEY yang sama dengan aplikasi. Untuk akses dari workstation berizin, buat tunnel sementara dan gunakan DB_HOST=127.0.0.1 dan DB_PORT=15432 pada sesi CLI lokal.
 

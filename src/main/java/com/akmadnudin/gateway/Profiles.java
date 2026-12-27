@@ -18,7 +18,7 @@ record Profile(UUID id, String name, String host, int port, String username, Str
         Guard.require(host.matches("[a-zA-Z0-9.-]+") && port > 0 && port <= 65535);
         if (auth) username = Guard.required(username, 255);
         else Guard.require(username == null && encrypted == null);
-        Guard.require(Set.of("STARTTLS", "SSL_TLS").contains(encryption));
+        Guard.require(encryption != null && Set.of("STARTTLS", "SSL_TLS").contains(encryption));
         sender = Guard.email(sender);
         if (display != null) display = Guard.label(display, 150);
         if (reply != null) reply = Guard.email(reply);
@@ -80,6 +80,11 @@ class Profiles {
     }
 
     void save(Profile profile, char[] password) {
+        save(profile, password, true, true);
+    }
+
+    void save(Profile profile, char[] password, boolean active, boolean makeDefault) {
+        Guard.require(active || !makeDefault);
         String encrypted = null;
         if (profile.auth()) {
             Guard.require(password.length > 0 && password.length <= 16384);
@@ -94,22 +99,25 @@ class Profiles {
             }
         }
         String ciphertext = encrypted;
-        transaction.executeWithoutResult(status -> persist(profile, ciphertext));
+        transaction.executeWithoutResult(status -> persist(profile, ciphertext, active, makeDefault));
     }
 
-    private void persist(Profile p, String encrypted) {
+    private void persist(Profile p, String encrypted, boolean active, boolean makeDefault) {
         db.execute("LOCK TABLE smtp_profile IN SHARE ROW EXCLUSIVE MODE");
-        db.update("UPDATE smtp_profile SET is_default=false,updated_at=now() WHERE is_default");
+        if (makeDefault) {
+            db.update("UPDATE smtp_profile SET is_default=false,updated_at=now() WHERE is_default");
+        }
         db.update("""
                 INSERT INTO smtp_profile(id,name,host,port,username,password_encrypted,auth_enabled,
                     encryption_type,sender_email,sender_name,reply_to,is_active,is_default)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,true,true)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET host=excluded.host,port=excluded.port,
                     username=excluded.username,password_encrypted=excluded.password_encrypted,
                     auth_enabled=excluded.auth_enabled,encryption_type=excluded.encryption_type,
                     sender_email=excluded.sender_email,sender_name=excluded.sender_name,
-                    reply_to=excluded.reply_to,is_active=true,is_default=true,updated_at=now()
+                    reply_to=excluded.reply_to,is_active=excluded.is_active,
+                    is_default=excluded.is_default,updated_at=now()
                 """, p.id(), p.name(), p.host(), p.port(), p.username(), encrypted, p.auth(),
-                p.encryption(), p.sender(), p.display(), p.reply());
+                p.encryption(), p.sender(), p.display(), p.reply(), active, makeDefault);
     }
 }

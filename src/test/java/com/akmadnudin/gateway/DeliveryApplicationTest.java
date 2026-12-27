@@ -95,14 +95,74 @@ class DeliveryApplicationTest {
         return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 
+    private static HttpResponse<String> createProfile(String root, String bearer, String json) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(root + "/api/v1/smtp-profiles"))
+                .header("Content-Type", "application/json");
+        if (bearer != null) request.header("Authorization", "Bearer " + bearer);
+        return HttpClient.newHttpClient().send(request.POST(HttpRequest.BodyPublishers.ofString(json)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void checkProfileApi(String root, String admin, Profiles profiles, JdbcTemplate db)
+            throws Exception {
+        String password = UUID.randomUUID().toString();
+        String body = """
+                {"is_default":true,"name":"mail","host":"smtp.gmail.com","port":587,"encryption_type":"STARTTLS",
+                "sender_email":"me@example.test","sender_name":"Team","username":"me@example.test",
+                "password":"%s"}
+                """.formatted(password);
+        assertEquals(401, createProfile(root, null, "{").statusCode());
+        assertEquals(401, createProfile(root, key, body).statusCode());
+        assertEquals(413, createProfile(root, admin, "x".repeat(65537)).statusCode());
+        assertEquals(403, createProfile(root, admin, body.replace("smtp.gmail.com","127.0.0.1")).statusCode());
+        assertEquals(403, createProfile(root, admin, body.replace("587","25")).statusCode());
+        assertEquals(400, createProfile(root, admin, body.replace("STARTTLS","NONE")).statusCode());
+        assertEquals(400, createProfile(root, admin, body.replace(password,"")).statusCode());
+        assertEquals(400, createProfile(root, admin, body.replace("Team","Team\\r\\nBcc: bad")).statusCode());
+        assertEquals(400, createProfile(root, admin, body.replace("sender_name","password_encrypted")).statusCode());
+        var response = createProfile(root, admin, body);
+        assertEquals(201, response.statusCode());
+        var saved = profiles.current();
+        assertTrue(response.body().contains(saved.id().toString()));
+        assertFalse(response.body().contains(password));
+        assertFalse(response.body().contains(saved.encrypted()));
+        assertFalse(response.body().contains("me@example.test"));
+        assertFalse(saved.encrypted().contains(password));
+        assertArrayEquals(password.getBytes(UTF_8), new CipherBox(key).open(saved.context(),
+                Base64.getDecoder().decode(saved.encrypted())));
+        assertEquals(201, createProfile(root, admin, body.replace("\"mail\"", "\"second\"")).statusCode());
+        assertEquals(409, createProfile(root, admin, body).statusCode());
+        assertEquals("second", profiles.current().name());
+        String extra = body.replace("\"mail\"", "\"extra\"").replace("\"is_default\":true,", "");
+        assertEquals(201, createProfile(root, admin, extra).statusCode());
+        assertEquals("second", profiles.current().name());
+        assertFalse(db.queryForObject("SELECT is_default FROM smtp_profile WHERE name='extra'", Boolean.class));
+        assertEquals(400, createProfile(root, admin, body.replace("\"is_default\":true",
+                "\"is_default\":true,\"is_active\":false")).statusCode());
+        String unauthenticated = """
+                {"name":"private-test","host":"smtp.example.test","port":465,"encryption_type":"SSL_TLS",
+                 "auth_enabled":false,"is_active":false,"sender_email":"test@example.test"}
+                """;
+        assertEquals(201, createProfile(root, admin, unauthenticated).statusCode());
+        assertTrue(db.queryForObject("""
+                SELECT NOT is_active AND NOT auth_enabled AND password_encrypted IS NULL
+                FROM smtp_profile WHERE name='private-test'
+                """, Boolean.class));
+        assertEquals("second", profiles.current().name());
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM smtp_profile WHERE is_default", Integer.class));
+    }
+
     @Test @EnabledIfEnvironmentVariable(named="DELIVERY_TEST_DB", matches="ephemeral")
     void integration(@TempDir Path temp) throws Exception {
         var original = SSLContext.getDefault();
         SSLContext tls = tls(temp);
         SSLContext.setDefault(tls);
+        String admin = HexFormat.of().formatHex(new SecureRandom().generateSeed(32));
         var boot = new SpringApplication(DeliveryApplication.class, Loopback.class);
         try (var app = boot.run("--server.port=0", "--SMTP_ENCRYPTION_KEY=" + key,
                 "--SUPABASE_SEND_EMAIL_HOOK_SECRET=v1,whsec_" + key,
+                "--SMTP_PROFILE_ADMIN_TOKEN=" + admin,
+                "--SMTP_PROFILE_ALLOWED_ENDPOINTS=smtp.gmail.com:587,smtp.example.test:465",
                 "--SUPABASE_URL=https://project.supabase.co")) {
             String root = "http://127.0.0.1:" + app.getEnvironment().getProperty("local.server.port");
             String url = root + "/api/v1/send-otp";
@@ -129,6 +189,7 @@ class DeliveryApplicationTest {
             profiles.save(updated, "replacement".toCharArray());
             assertEquals(587, profiles.current().port());
             assertEquals(1, db.queryForObject("SELECT count(*) FROM smtp_profile", Integer.class));
+            checkProfileApi(root, admin, profiles, db);
             for (String mode : List.of("success","auth","timeout","lost","starttls")) {
                 boolean upgrade = mode.equals("starttls");
                 try (var socket = upgrade ? new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))

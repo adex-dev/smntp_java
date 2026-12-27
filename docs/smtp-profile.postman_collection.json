@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "SMTP Profile Admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Buka tunnel SSH ke aplikasi. Isi username dan sender_email di Variables. Pilih is_default=true jika ingin langsung mengalihkan pengiriman. Gunakan Postman Vault untuk token admin dan password SMTP."
+  },
+  "variable": [
+    {
+      "key": "name",
+      "value": "gmail",
+      "type": "string"
+    },
+    {
+      "key": "host",
+      "value": "smtp.gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "port",
+      "value": "587",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "encryption_type",
+      "value": "STARTTLS",
+      "type": "string"
+    },
+    {
+      "key": "sender_email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sender_name",
+      "value": "Tim Akun",
+      "type": "string"
+    },
+    {
+      "key": "reply_to",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "is_default",
+      "value": "true",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Buat profil SMTP",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18080/api/v1/smtp-profiles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{smtpProfile}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const admin = await pm.vault.get('SMTP_PROFILE_ADMIN_TOKEN');",
+              "const password = await pm.vault.get('SMTP_PASSWORD');",
+              "if (!admin || !/^[a-fA-F0-9]{64}$/.test(admin) || !password) {",
+              "    throw new Error('Isi SMTP_PROFILE_ADMIN_TOKEN dan SMTP_PASSWORD di Postman Vault.');",
+              "}",
+              "const field = key => pm.collectionVariables.get(key);",
+              "pm.request.headers.upsert({key: 'Authorization', value: 'Bearer ' + admin});",
+              "pm.variables.set('smtpProfile', JSON.stringify({",
+              "    name: field('name'),",
+              "    host: field('host'),",
+              "    port: Number(field('port')),",
+              "    username: field('username'),",
+              "    password,",
+              "    auth_enabled: true,",
+              "    encryption_type: field('encryption_type'),",
+              "    sender_email: field('sender_email'),",
+              "    sender_name: field('sender_name'),",
+              "    reply_to: field('reply_to') || null,",
+              "    is_active: true,",
+              "    is_default: field('is_default') === 'true'",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Profil tersimpan\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

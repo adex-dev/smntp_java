@@ -21,6 +21,8 @@ psql -X -W -h 127.0.0.1 -p 5432 -U extapp -d smtp_service -c 'SELECT current_use
 | DB_HOST | 127.0.0.1 |
 | DB_PORT / DB_NAME / DB_USERNAME | 5432 / smtp_service / extapp |
 | DB_PASSWORD | Rahasia existing dari pengelola kredensial |
+| SMTP_PROFILE_ADMIN_TOKEN | Token admin opsional, buat dengan `openssl rand -hex 32`, gunakan khusus backend dan operator |
+| SMTP_PROFILE_ALLOWED_ENDPOINTS | Daftar host:port privat bagi operator, misalnya `smtp.gmail.com:587,smtp.gmail.com:465`. Jika token atau daftar kosong, API pembuatan profil nonaktif |
 | SMTP_ENCRYPTION_KEY | Base64 standar dari 32 byte acak. Buat sekali dengan `openssl rand -base64 32` di terminal privat dan simpan di vault |
 | SUPABASE_SEND_EMAIL_HOOK_SECRET | Secret HTTP Send Email Hook lengkap dari proyek terkait |
 | SUPABASE_URL | Origin HTTPS proyek, misalnya https://project-ref.supabase.co untuk tautan verifikasi |
