@@ -3,10 +3,10 @@
 Gunakan terminal interaktif tepercaya dengan Java 21, DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD dan SMTP_ENCRYPTION_KEY yang sama dengan aplikasi. Untuk akses dari workstation berizin, buat tunnel sementara dan gunakan DB_HOST=127.0.0.1 dan DB_PORT=15432 pada sesi CLI lokal.
 
 ```sh
-ssh -N -L 127.0.0.1:15432:127.0.0.1:5432 root@100.74.208.96
+ssh -N -L 127.0.0.1:15432:127.0.0.1:5432 root@alamat-ssh-server
 ```
 
-Di terminal kedua, muat rahasia melalui secret manager lalu jalankan perintah berikut dari repo.
+Ganti alamat-ssh-server dengan alias SSH server Debian. Di terminal kedua, muat rahasia melalui secret manager lalu jalankan perintah berikut dari repo.
 
 ```sh
 DB_HOST=127.0.0.1 DB_PORT=15432 java -jar target/delivery.jar profile

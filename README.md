@@ -13,6 +13,8 @@ docker build -t smtp-service:local .
 
 Skrip menjalankan `mvn clean verify` dengan cluster PostgreSQL sementara di loopback. Skrip menghentikan cluster saat selesai. SMTP tiruan hanya memakai loopback dan sertifikat berumur pendek. `mvn clean verify` sendiri menjalankan tes unit dan melewati integrasi yang membutuhkan cluster sementara.
 
+Compose Linux memakai jaringan host agar PostgreSQL native dapat diakses di `127.0.0.1:5432`. Untuk menjalankan JAR langsung di workstation, set `SERVER_ADDRESS=127.0.0.1`.
+
 Pada database baru, siapkan schema `delivery` yang dimiliki role aplikasi dan beri akses CONNECT ke database. Flyway menerapkan [skema V1](src/main/resources/db/migration/V1__delivery.sql). Server tujuan sudah memiliki schema dan migrasi ini. Gunakan secret manager untuk memuat variabel dari [.env.example](.env.example). File .env lama milik gateway menggunakan pengaturan lama.
 
 ```sh

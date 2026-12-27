@@ -3,7 +3,7 @@
 | Gejala | Pemeriksaan |
 |---|---|
 | Startup gagal | Pastikan schema delivery ada, Flyway dapat membuat tabel, kunci terdekode 32 byte, secret webhook valid, DB_PASSWORD tersedia. |
-| Koneksi timeout | Bandingkan rute dari host dan namespace Dokploy. Jalankan tes psql pada panduan deployment. |
+| Koneksi timeout | Pastikan Compose memakai network_mode host pada node PostgreSQL. Uji 127.0.0.1:5432 dengan psql di host. |
 | Health DOWN | Periksa PostgreSQL dan pool. Health UP tetap memerlukan satu profil aktif default untuk mengirim. |
 | 401 | Periksa perbedaan waktu, secret dan raw body yang diteruskan proxy. |
 | 400 | Periksa aksi, penerima, token yang tersedia dan SUPABASE_URL tanpa mencatat payload. |
